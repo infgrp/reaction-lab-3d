@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#142c32">
   <title>분자 반응실 · 화학 반응의 3차원 모형</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=5">
   <script defer src="vendor/babylon.js"></script>
-  <script defer src="chemistry.js"></script>
-  <script defer src="viewer.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="chemistry.js?v=5"></script>
+  <script defer src="sound.js?v=5"></script>
+  <script defer src="viewer.js?v=5"></script>
+  <script defer src="app.js?v=5"></script>
 </head>
 <body>
   <main>
@@ -31,6 +32,7 @@
           <div class="stage-tools">
             <div id="legend" class="legend" aria-label="원소 색상"></div>
             <div class="switches">
+              <label class="label-switch" title="결합이 끊기고 생길 때, 반응이 끝날 때 효과음 (발열·흡열에 따라 다른 소리)"><input type="checkbox" id="show-sound" checked> 효과음</label>
               <label class="label-switch" title="재생할 때 카메라가 돌고 다가서며 반응을 따라간다. 화면을 잡으면 멈춘다"><input type="checkbox" id="show-cine" checked> 카메라 연출</label>
               <label class="label-switch" title="그림자 · 입체 음영(SSAO) · 빛 번짐. 느린 컴퓨터에서는 꺼 주세요"><input type="checkbox" id="show-quality" checked> 고급 그래픽</label>
               <label class="label-switch"><input type="checkbox" id="show-angles" checked> 결합각</label>

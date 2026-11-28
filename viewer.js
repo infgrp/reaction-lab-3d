@@ -252,25 +252,36 @@ class ReactionViewer {
   //    반응물 가까이 → 원자들이 옮겨 가는 동안 옆으로 크게 돌며 위에서 내려다봄
   //    → 결합이 생기는 순간 살짝 밀려 들어감 → 생성물을 감싸며 멈춤
   //    매 순간 원자들이 모두 화면에 들어오게 맞추고 부드럽게 따라간다. 사용자가 화면을 잡으면 연출을 멈춘다
-  startCine() { this.cine = { on: true, cancelled: false }; }
+  //    shake: 결합이 생기는 순간의 흔들림 세기 (발열이 클수록 크게, app.js 가 정한다)
+  startCine(shake = 0.5) { this.cine = { on: true, cancelled: false, shake, t: 0 }; }
   stopCine() { if (this.cine) this.cine.on = false; }
   updateCine(dt) {
     const c = this.cine;
     if (!c || !c.on || c.cancelled || !this.model) return;
-    const p = this.progress, keys = [0, 0.15, 0.5, 0.85, 1];
+    c.t += dt;
+    // 진행도 열쇠 장면:   시작   추적 원자 근접   위로 솟으며 돌기   반대편   결합 직전   결합(쾅)   생성물
+    const keys =          [0,     0.14,           0.42,              0.66,    0.82,      0.88,      1];
+    const p = this.progress;
     const at = vals => {
       let i = 0; while (i < keys.length - 2 && p > keys[i + 1]) i++;
       const u = Math.max(0, Math.min(1, (p - keys[i]) / (keys[i + 1] - keys[i]))), s = u * u * (3 - 2 * u);
       return vals[i] + (vals[i + 1] - vals[i]) * s;
     };
-    const pulse = p > 0.82 && p < 1 ? Math.sin(Math.PI * (p - 0.82) / 0.18) : 0;
-    const alpha = ReactionViewer.HOME_ALPHA + at([0, 0.1, 0.85, 0.45, 0.35]);
-    const beta = Math.max(0.35, Math.min(Math.PI - 0.35, ReactionViewer.HOME_BETA + at([0, -0.04, -0.36, -0.2, -0.14])));
-    const zoom = at([1.0, 0.95, 1.07, 0.99, 0.96]) * (1 - 0.05 * pulse);
+    const alpha = ReactionViewer.HOME_ALPHA + at([0, -0.55, 0.75, 1.35, 1.1, 0.85, 0.55]);
+    const beta = Math.max(0.3, Math.min(Math.PI - 0.3, ReactionViewer.HOME_BETA + at([0, 0.06, -0.72, -0.45, -0.28, -0.22, -0.16])));
+    const zoom = at([1.0, 0.66, 1.12, 1.0, 0.86, 0.68, 1.0]);
+    // 시작과 결합 순간에는 추적 중인 원자 쪽으로 시선을 끌어당긴다
+    const focusW = at([0, 0.55, 0.1, 0.05, 0.2, 0.4, 0.1]);
     const f = this.frameFor(alpha, beta, this.points());
-    const k = 1 - Math.exp(-dt * 3.2), cam = this.camera;
-    const target = BABYLON.Vector3.Lerp(cam.target, f.target, k);
-    this.setCamera(target, cam.alpha + (alpha - cam.alpha) * k, cam.beta + (beta - cam.beta) * k, cam.radius + (f.radius * zoom - cam.radius) * k);
+    let goal = f.target;
+    const tracked = this.atoms.get(this.selected);
+    if (tracked) goal = BABYLON.Vector3.Lerp(f.target, tracked.mesh.position, focusW);
+    // 결합이 생기는 순간 짧게 흔들림
+    const hit = p > 0.84 && p < 0.95 ? Math.sin(Math.PI * (p - 0.84) / 0.11) : 0;
+    const jx = hit * c.shake * 0.045 * Math.sin(c.t * 61), jy = hit * c.shake * 0.035 * Math.sin(c.t * 47 + 1.3);
+    const k = 1 - Math.exp(-dt * 5.5), cam = this.camera;
+    const target = BABYLON.Vector3.Lerp(cam.target, goal, k);
+    this.setCamera(target, cam.alpha + (alpha - cam.alpha) * k + jx, cam.beta + (beta - cam.beta) * k + jy, cam.radius + (f.radius * zoom - cam.radius) * k);
   }
 
   makeLabel(className, text) {
@@ -379,6 +390,7 @@ class ReactionViewer {
   }
 
   setSelection(id) {
+    this.selected = id;
     this.highlight.removeAllMeshes();
     for (const [otherId, atom] of this.atoms) {
       const selected = otherId === id;

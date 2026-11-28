@@ -213,10 +213,23 @@
     updatePlayButton();
   }
 
+  // 끊어지는 결합(차수 목록)과 새로 생기는 결합: 원자 쌍으로 비교
+  function bondChanges() {
+    const key = b => [b.a, b.b].sort().join("|");
+    const before = new Map(model.before.bonds.map(b => [key(b), b.order])), after = new Map(model.after.bonds.map(b => [key(b), b.order]));
+    return {
+      broken: [...before].filter(([k, o]) => after.get(k) !== o).map(([, o]) => o),
+      formed: [...after].filter(([k, o]) => before.get(k) !== o).map(([, o]) => o),
+    };
+  }
+
   function togglePlay() {
+    ReactionSound.unlock();
     if (playing) { pause(); return; }
     if (progress === 1) seek(0);
-    if (byId("show-cine").checked) viewer?.startCine();
+    const dH = model.enthalpy.dH;
+    // 결합 흔들림: 발열이 클수록 크게 (흡열은 약하게)
+    if (byId("show-cine").checked) viewer?.startCine(dH < 0 ? 0.35 + 0.65 * Math.min(1, -dH / 1500) : 0.15);
     // 재생할 때 3차원 화면 전체가 보이도록 (큰 반응은 화면이 높다)
     byId("view").scrollIntoView({ block: "nearest", behavior: "smooth" });
     // 원자가 많을수록 조금 더 천천히 (카메라 연출이 있으면 조금 더 여유 있게)
@@ -224,8 +237,17 @@
     const startTime = performance.now() - duration * progress;
     playing = true;
     updatePlayButton();
+    // 효과음: 진행도가 각 지점을 지날 때 한 번씩
+    const cues = [
+      [0.005, () => ReactionSound.start()],
+      [0.03, () => ReactionSound.breakBonds(bondChanges().broken)],
+      [0.18, () => ReactionSound.travel(duration * 0.64 / 1000, model.before.atoms.size)],
+      [0.84, () => ReactionSound.formBonds(bondChanges().formed.length)],
+      [0.97, () => ReactionSound.finish(dH)],
+    ].filter(([at]) => at > progress);
     function tick(now) {
       seek((now - startTime) / duration);
+      while (cues.length && progress >= cues[0][0]) cues.shift()[1]();
       if (progress < 1) frame = requestAnimationFrame(tick);
       else pause();
     }
@@ -285,6 +307,7 @@
     e.preventDefault(); togglePlay();
   });
   byId("show-quality").addEventListener("change", event => viewer?.setQuality(event.target.checked));
+  byId("show-sound").addEventListener("change", event => { ReactionSound.enabled = event.target.checked; if (event.target.checked) ReactionSound.click(); });
   byId("view-reset").addEventListener("click", () => viewer?.resetView());
   byId("start").addEventListener("click", () => { pause(); seek(0); });
   byId("end").addEventListener("click", () => { pause(); seek(1); });
