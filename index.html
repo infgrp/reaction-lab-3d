@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#142c32">
+  <title>분자 반응실 · 화학 반응의 3차원 모형</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/babylon.js"></script>
+  <script defer src="chemistry.js"></script>
+  <script defer src="viewer.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header class="page-head">
+      <div>
+        <h1><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>분자 반응실</h1>
+        <p>원자 하나를 골라, 반응이 끝난 뒤 어느 원자와 결합하는지 따라가 보자.</p>
+      </div>
+    </header>
+    <nav class="reaction-picker" id="picker" aria-label="화학 반응 선택"></nav>
+
+    <div class="layout">
+      <section class="workspace" aria-label="반응 모형">
+        <div class="instrument">
+          <div class="equation-bar">
+            <div><h2 class="overline" id="reaction-name">화학 반응식</h2><div id="equation" class="equation"></div></div>
+            <span id="phase" class="phase" aria-live="polite">반응물</span>
+          </div>
+          <div class="stage-tools">
+            <div id="legend" class="legend" aria-label="원소 색상"></div>
+            <div class="switches">
+              <label class="label-switch" title="그림자 · 입체 음영(SSAO) · 빛 번짐. 느린 컴퓨터에서는 꺼 주세요"><input type="checkbox" id="show-quality" checked> 고급 그래픽</label>
+              <label class="label-switch"><input type="checkbox" id="show-angles" checked> 결합각</label>
+              <label class="label-switch"><input type="checkbox" id="show-labels" checked> 원자 번호</label>
+            </div>
+          </div>
+          <div class="view" id="view">
+            <canvas id="canvas" tabindex="0" aria-label="3차원 분자 모형. 드래그하거나 방향키로 회전하고, 원자를 누르면 추적합니다."></canvas>
+            <div id="annotations" aria-hidden="true"></div>
+            <div class="unavailable" id="unavailable" role="status" hidden></div>
+            <noscript>이 모형을 사용하려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+          </div>
+          <div class="stage-foot">
+            <span>드래그 회전 · 휠 또는 두 손가락으로 확대 · 점선 막대는 공명 구조의 평균 결합</span>
+            <button type="button" class="view-reset" id="view-reset"><span aria-hidden="true">⟲</span> 기본 시점</button>
+          </div>
+        </div>
+        <div class="transport">
+          <button type="button" id="play" class="play"><span id="play-icon" aria-hidden="true">▶</span><span id="play-text">재생</span></button>
+          <div class="scrubber">
+            <div class="range-line"><label class="sr-only" for="progress">모형 재생 위치</label><input id="progress" type="range" min="0" max="100" value="0" step="1"><output id="percentage" for="progress">0%</output></div>
+            <div class="seek-ends"><button type="button" id="start">반응물</button><button type="button" id="end">생성물</button></div>
+          </div>
+        </div>
+        <p id="caption" class="caption"></p>
+        <p id="note" class="reaction-note"></p>
+      </section>
+
+      <aside class="observations" aria-label="분자 관찰">
+        <section class="card tracker" aria-labelledby="tracker-heading">
+          <div class="card-head"><h2 id="tracker-heading">원자 추적</h2><select id="atom" aria-label="추적할 원자"></select></div>
+          <div class="track-row"><span class="track-side">반응 전</span><div><strong id="before-molecule"></strong><span id="before-partners"></span></div></div>
+          <div class="track-row"><span class="track-side">반응 후</span><div><strong id="after-molecule"></strong><span id="after-partners"></span></div></div>
+        </section>
+        <section class="card energy" aria-labelledby="energy-heading">
+          <h2 id="energy-heading">반응 엔탈피</h2>
+          <div class="energy-row"><svg id="energy-diagram" viewBox="0 0 120 92" aria-hidden="true"></svg>
+            <div><strong id="dh"></strong><span id="dh-kind"></span><span id="dh-detail"></span></div></div>
+        </section>
+        <section class="card ledger" aria-labelledby="ledger-heading">
+          <h2 id="ledger-heading">반응 전후 비교</h2>
+          <table><caption class="sr-only">원소별 원자 수와 종류별 결합 수</caption>
+            <thead><tr><th scope="col">종류</th><th scope="col">반응 전</th><th scope="col">반응 후</th></tr></thead>
+            <tbody id="counts"></tbody>
+          </table>
+        </section>
+        <section class="card shape" aria-labelledby="shape-heading">
+          <div class="card-head"><h2 id="shape-heading">분자 구조</h2>
+            <div class="shape-buttons"><button type="button" id="see-before">반응물</button><button type="button" id="see-after">생성물</button></div></div>
+          <ul id="shapes" class="shape-list"></ul>
+        </section>
+      </aside>
+    </div>
+    <details class="notes">
+      <summary>모형의 범위와 구조 자료</summary>
+      <p>계수는 분자 수의 비를 나타낸다. 원자마다 번호를 붙여 가능한 대응 한 가지를 표시하였다. 같은 원소의 번호를 서로 바꾸어도 반응식은 성립한다. 중간 화면은 두 배열을 잇는 그림이며, 실제 반응의 중간체·이동 경로·소요 시간은 반응식만으로 결정할 수 없다.</p>
+      <p>구는 원자를, 막대는 결합을 나타낸다. 평행한 막대 두 개는 이중 결합, 세 개는 삼중 결합이다. 실선과 점선이 함께 있는 막대는 공명 구조의 평균으로, O₃ · NO₂ · SO₂ · N₂O₄ 의 결합 차수는 1½, SO₃ 은 1⅓ 로 그렸다(옥텟 규칙을 따르는 루이스 구조의 평균). NO 와 NO₂ 는 홀전자를 가진 분자이다.</p>
+      <p>분자 안의 원자 중심 간 거리와 결합각은 기체 분자의 실험값(NIST CCCBDB 직교 좌표)을 그대로 썼고, 결합각은 3차원 좌표에서 계산한다. 구의 크기와 분자 사이의 거리는 관찰하기 좋게 조절했다. 구의 색은 원소를 구분하기 위한 것으로, 실제 원자의 색이 아니다. 반응물은 분자의 주축이 가로가 되게 늘어놓고, 생성물은 원자가 가장 적게 움직이도록 놓았다(호른의 사원수 방법).</p>
+      <p>반응 엔탈피 ΔH°는 반응식대로 1회 반응할 때의 값으로, 298.15 K 에서 모든 물질이 기체라고 보고 표준 생성 엔탈피로 계산했다: ΔH° = Σ ΔfH°(생성물) − Σ ΔfH°(반응물). 물이 액체로 생기면 값이 달라진다.</p>
+      <p class="sources" id="sources">기체 분자 구조와 생성 엔탈피 · NIST CCCBDB</p>
+    </details>
+  </main>
+</body>
+</html>
