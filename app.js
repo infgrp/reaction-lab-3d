@@ -9,7 +9,7 @@
   function showMessage(message) {
     byId("unavailable").textContent = message;
     byId("unavailable").hidden = false;
-    for (const id of ["play", "progress", "start", "end", "view-reset", "show-labels", "show-angles", "show-quality", "see-before", "see-after"]) byId(id).disabled = true;
+    for (const id of ["play", "progress", "start", "end", "view-reset", "show-labels", "show-angles", "show-quality", "show-cine", "fullscreen", "see-before", "see-after"]) byId(id).disabled = true;
   }
 
   function textElement(tag, text, className) {
@@ -207,6 +207,7 @@
   }
 
   function pause() {
+    viewer?.stopCine();
     playing = false;
     cancelAnimationFrame(frame);
     updatePlayButton();
@@ -215,8 +216,11 @@
   function togglePlay() {
     if (playing) { pause(); return; }
     if (progress === 1) seek(0);
-    // 원자가 많을수록 조금 더 천천히
-    const duration = 5500 + 120 * model.before.atoms.size;
+    if (byId("show-cine").checked) viewer?.startCine();
+    // 재생할 때 3차원 화면 전체가 보이도록 (큰 반응은 화면이 높다)
+    byId("view").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    // 원자가 많을수록 조금 더 천천히 (카메라 연출이 있으면 조금 더 여유 있게)
+    const duration = (byId("show-cine").checked ? 7000 : 5500) + 140 * model.before.atoms.size;
     const startTime = performance.now() - duration * progress;
     playing = true;
     updatePlayButton();
@@ -233,6 +237,9 @@
     model = Chemistry.buildReaction(key);
     viewer?.load(model);
     for (const button of reactionButtons) button.setAttribute("aria-pressed", String(button.dataset.reaction === key));
+    // 원자가 많은 반응은 화면을 더 크게
+    document.querySelector(".workspace").classList.toggle("big", model.before.atoms.size > 14);
+    viewer?.resize();
     drawEquation();
     drawLedger();
     drawEnergy();
@@ -264,6 +271,19 @@
   atomInput.addEventListener("change", () => selectAtom(atomInput.value));
   byId("show-labels").addEventListener("change", event => { if (viewer) viewer.labelsVisible = event.target.checked; });
   byId("show-angles").addEventListener("change", event => { if (viewer) { viewer.anglesVisible = event.target.checked; viewer.setProgress(progress); } });
+  // 전체 화면 (수업 화면용): 모형·재생 막대·설명을 함께 키운다
+  const ws = document.querySelector(".workspace");
+  byId("fullscreen").addEventListener("click", () => {
+    if (document.fullscreenElement) document.exitFullscreen(); else ws.requestFullscreen?.();
+  });
+  document.addEventListener("fullscreenchange", () => {
+    byId("fullscreen").lastChild.textContent = document.fullscreenElement ? " 화면 원래대로" : " 전체 화면";
+  });
+  // 스페이스: 재생·정지
+  document.addEventListener("keydown", e => {
+    if (e.code !== "Space" || /INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement?.tagName || "")) return;
+    e.preventDefault(); togglePlay();
+  });
   byId("show-quality").addEventListener("change", event => viewer?.setQuality(event.target.checked));
   byId("view-reset").addEventListener("click", () => viewer?.resetView());
   byId("start").addEventListener("click", () => { pause(); seek(0); });

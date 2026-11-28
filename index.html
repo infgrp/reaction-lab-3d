@@ -31,6 +31,7 @@
           <div class="stage-tools">
             <div id="legend" class="legend" aria-label="원소 색상"></div>
             <div class="switches">
+              <label class="label-switch" title="재생할 때 카메라가 돌고 다가서며 반응을 따라간다. 화면을 잡으면 멈춘다"><input type="checkbox" id="show-cine" checked> 카메라 연출</label>
               <label class="label-switch" title="그림자 · 입체 음영(SSAO) · 빛 번짐. 느린 컴퓨터에서는 꺼 주세요"><input type="checkbox" id="show-quality" checked> 고급 그래픽</label>
               <label class="label-switch"><input type="checkbox" id="show-angles" checked> 결합각</label>
               <label class="label-switch"><input type="checkbox" id="show-labels" checked> 원자 번호</label>
@@ -43,8 +44,8 @@
             <noscript>이 모형을 사용하려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
           </div>
           <div class="stage-foot">
-            <span>드래그 회전 · 휠 또는 두 손가락으로 확대 · 점선 막대는 공명 구조의 평균 결합</span>
-            <button type="button" class="view-reset" id="view-reset"><span aria-hidden="true">⟲</span> 기본 시점</button>
+            <span>드래그 회전 · 휠 확대 · 스페이스 재생 · 점선 막대는 공명 구조의 평균 결합</span>
+            <span class="foot-buttons"><button type="button" class="view-reset" id="view-reset"><span aria-hidden="true">⟲</span> 기본 시점</button><button type="button" class="view-reset" id="fullscreen"><span aria-hidden="true">⛶</span> 전체 화면</button></span>
           </div>
         </div>
         <div class="transport">

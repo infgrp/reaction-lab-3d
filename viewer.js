@@ -9,6 +9,8 @@
  *  고급 그래픽을 끄면(또는 느리면 자동으로) 그림자·SSAO·빛 번짐을 끈다
  */
 class ReactionViewer {
+  static HOME_ALPHA = -Math.PI / 2 - 0.055;
+  static HOME_BETA = Math.PI / 2 - 0.19;
   constructor(canvas, overlay, onPick, onQualityAuto) {
     this.canvas = canvas;
     this.overlay = overlay;
@@ -67,18 +69,21 @@ class ReactionViewer {
     this.angles = [];
     this.labelsVisible = true;
     this.anglesVisible = true;
-    this.extent = [2.9, 1.2];
     this.identity = BABYLON.Matrix.Identity();
     scene.onPointerObservable.add(event => {
       const id = event.pickInfo?.pickedMesh?.metadata?.atomId;
       if (id) onPick(id);
     }, BABYLON.PointerEventTypes.POINTERTAP);
-    this.resize();
-    this.resetView();
+    this.engine.resize();
     this.observer = new ResizeObserver(() => this.resize());
+    // 재생 중에 화면을 잡거나 휠을 돌리면 카메라 연출을 멈추고 사용자 조작을 따른다
+    const cancel = () => { if (this.cine?.on) this.cine.cancelled = true; };
+    canvas.addEventListener("pointerdown", cancel);
+    canvas.addEventListener("wheel", cancel, { passive: true });
     this.observer.observe(canvas);
     this.slowFrames = 0;
     this.engine.runRenderLoop(() => {
+      this.updateCine(Math.min(0.1, this.engine.getDeltaTime() / 1000));
       this.drawBonds();
       scene.render();
       this.drawLabels();
@@ -194,28 +199,78 @@ class ReactionViewer {
     if (t - this.speedStart > 9000) this.autoChecked = true;
   }
 
-  // 반응마다 크기가 다르므로 모형 전체(반응 전·후·우회 경로)가 화면에 들어오는 거리를 고른다
-  homeDistance() {
+  // ── 화면 맞춤: (alpha, beta) 방향에서 볼 때 주어진 원자들이 화면에 꽉 차는 카메라 목표점과 거리
+  //    원자를 카메라의 가로·세로 축에 투영해 상자를 잡고, 앞쪽으로 튀어나온 원자만큼 조금 물러난다
+  frameFor(alpha, beta, points) {
+    const V3 = BABYLON.Vector3;
+    if (!points || !points.length) return { target: V3.Zero(), radius: 9 };
     const ratio = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight);
-    const [halfW, halfH] = this.extent;
-    return Math.max(halfH + 0.55, (halfW + 0.45) / ratio) / Math.tan(this.camera.fov / 2);
+    const sb = Math.sin(beta), toCam = new V3(Math.cos(alpha) * sb, Math.cos(beta), Math.sin(alpha) * sb);
+    const fwd = toCam.scale(-1);
+    let right = V3.Cross(V3.Up(), fwd);
+    if (right.lengthSquared() < 1e-8) right = new V3(1, 0, 0);
+    right.normalize();
+    const up = V3.Cross(fwd, right).normalize();
+    const c0 = points.reduce((s, q) => s.addInPlace(q.p), V3.Zero()).scale(1 / points.length);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const q of points) {
+      const rel = q.p.subtract(c0), x = V3.Dot(rel, right), y = V3.Dot(rel, up);
+      x0 = Math.min(x0, x - q.r); x1 = Math.max(x1, x + q.r); y0 = Math.min(y0, y - q.r); y1 = Math.max(y1, y + q.r);
+    }
+    const target = c0.add(right.scale((x0 + x1) / 2)).add(up.scale((y0 + y1) / 2));
+    let front = 0;
+    for (const q of points) front = Math.max(front, V3.Dot(q.p.subtract(target), toCam) + q.r);
+    const tanH = Math.tan(this.camera.fov / 2);
+    const radius = Math.max(((y1 - y0) / 2 + 0.42) / tanH, ((x1 - x0) / 2 + 0.36) / (tanH * ratio)) + front * 0.6;
+    return { target, radius };
+  }
+  points() { return [...this.atoms.values()].map(a => ({ p: a.mesh.position, r: a.radius })); }
+  setCamera(target, alpha, beta, radius) {
+    this.camera.setTarget(target);                 // setTarget 이 각·거리를 다시 계산하므로 먼저 부른 뒤 덮어쓴다
+    this.camera.alpha = alpha; this.camera.beta = beta; this.camera.radius = radius;
   }
 
   resize() {
     this.engine.resize();
-    const distance = this.homeDistance();
-    this.camera.radius = this.homeRadius ? this.camera.radius * distance / this.homeRadius : distance;
-    this.homeRadius = distance;
-    this.camera.lowerRadiusLimit = 0.3 * distance;
-    this.camera.upperRadiusLimit = 2.5 * distance;
+    if (!this.model || this.cine?.on) return;
+    // 화면 크기가 바뀌면(전체 화면 등) 지금 방향 그대로 다시 꽉 차게
+    const f = this.frameFor(this.camera.alpha, this.camera.beta, this.points());
+    this.setCamera(f.target, this.camera.alpha, this.camera.beta, f.radius);
   }
 
+  // 기본 시점: 지금 보이는 장면(반응물이면 반응물, 생성물이면 생성물)에 맞춘다
   resetView() {
-    this.camera.setTarget(BABYLON.Vector3.Zero());
-    this.camera.alpha = -Math.PI / 2 - 0.055;
-    this.camera.beta = Math.PI / 2 - 0.19;
-    this.camera.radius = this.homeRadius;
+    const a = ReactionViewer.HOME_ALPHA, b = ReactionViewer.HOME_BETA;
+    const f = this.frameFor(a, b, this.points());
+    this.setCamera(f.target, a, b, f.radius);
+    this.camera.lowerRadiusLimit = 0.25 * f.radius;
+    this.camera.upperRadiusLimit = 3 * f.radius;
     this.camera.inertialAlphaOffset = this.camera.inertialBetaOffset = this.camera.inertialRadiusOffset = 0;
+  }
+
+  // ── 카메라 연출: 재생하는 동안 진행도에 따라 돌고, 내려다보고, 다가선다
+  //    반응물 가까이 → 원자들이 옮겨 가는 동안 옆으로 크게 돌며 위에서 내려다봄
+  //    → 결합이 생기는 순간 살짝 밀려 들어감 → 생성물을 감싸며 멈춤
+  //    매 순간 원자들이 모두 화면에 들어오게 맞추고 부드럽게 따라간다. 사용자가 화면을 잡으면 연출을 멈춘다
+  startCine() { this.cine = { on: true, cancelled: false }; }
+  stopCine() { if (this.cine) this.cine.on = false; }
+  updateCine(dt) {
+    const c = this.cine;
+    if (!c || !c.on || c.cancelled || !this.model) return;
+    const p = this.progress, keys = [0, 0.15, 0.5, 0.85, 1];
+    const at = vals => {
+      let i = 0; while (i < keys.length - 2 && p > keys[i + 1]) i++;
+      const u = Math.max(0, Math.min(1, (p - keys[i]) / (keys[i + 1] - keys[i]))), s = u * u * (3 - 2 * u);
+      return vals[i] + (vals[i + 1] - vals[i]) * s;
+    };
+    const pulse = p > 0.82 && p < 1 ? Math.sin(Math.PI * (p - 0.82) / 0.18) : 0;
+    const alpha = ReactionViewer.HOME_ALPHA + at([0, 0.1, 0.85, 0.45, 0.35]);
+    const beta = Math.max(0.35, Math.min(Math.PI - 0.35, ReactionViewer.HOME_BETA + at([0, -0.04, -0.36, -0.2, -0.14])));
+    const zoom = at([1.0, 0.95, 1.07, 0.99, 0.96]) * (1 - 0.05 * pulse);
+    const f = this.frameFor(alpha, beta, this.points());
+    const k = 1 - Math.exp(-dt * 3.2), cam = this.camera;
+    const target = BABYLON.Vector3.Lerp(cam.target, f.target, k);
+    this.setCamera(target, cam.alpha + (alpha - cam.alpha) * k, cam.beta + (beta - cam.beta) * k, cam.radius + (f.radius * zoom - cam.radius) * k);
   }
 
   makeLabel(className, text) {
@@ -252,13 +307,6 @@ class ReactionViewer {
         offset: vec(model.offsets.get(id) || [0, 0, 0])
       });
     }
-    // 화면에 들어올 크기 (반응 전·후 + 경로 중간의 우회)
-    let w = 0, h = 0;
-    for (const a of this.atoms.values()) for (const p of [a.start, a.end, BABYLON.Vector3.Center(a.start, a.end).add(a.offset)]) {
-      w = Math.max(w, Math.abs(p.x) + a.radius); h = Math.max(h, Math.abs(p.y) + a.radius);
-    }
-    this.extent = [w, h];
-    this.homeRadius = 0;
     for (const side of ["before", "after"]) {
       for (const bond of model[side].bonds) this.addBond(side, bond);
       for (const group of model[side].groups) {
@@ -266,9 +314,9 @@ class ReactionViewer {
       }
       for (const shape of model.shapes[side]) if (shape.angleAtoms) this.addAngle(side, shape);
     }
-    this.resize();
-    this.resetView();
+    this.stopCine();
     this.setProgress(0);
+    this.resetView();
   }
 
   // 결합 막대. 차수가 정수가 아니면(공명 구조의 평균) 실선 하나 + 점선 하나
