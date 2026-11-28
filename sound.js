@@ -69,7 +69,7 @@ const ReactionSound = (() => {
   return {
     get enabled() { return enabled; },
     set enabled(v) { enabled = v; if (!v && ctx) ctx.suspend(); if (v) ready(); },
-    unlock: () => ready(),
+    unlock: () => { try { ready(); } catch (e) { console.warn("sound", e); enabled = false; } },
     // 시작: 차오르는 바람
     start: safe(() => {
       const t = now();

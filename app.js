@@ -1,5 +1,14 @@
 (() => {
   const byId = id => document.getElementById(id);
+  // 효과음: sound.js 를 못 읽었거나(오래된 캐시 등) 소리 장치에서 오류가 나도 재생·화면은 계속 동작해야 한다
+  const Sound = new Proxy({}, {
+    get: (_, name) => (...args) => {
+      try { const S = window.ReactionSound; if (S && typeof S[name] === "function") return S[name](...args); }
+      catch (e) { console.warn("효과음 오류", e); }
+    },
+    set: (_, name, value) => { try { if (window.ReactionSound) window.ReactionSound[name] = value; } catch (e) { console.warn(e); } return true; },
+  });
+  const checked = id => byId(id)?.checked ?? true;
   const progressInput = byId("progress");
   const atomInput = byId("atom");
   const playButton = byId("play");
@@ -9,7 +18,7 @@
   function showMessage(message) {
     byId("unavailable").textContent = message;
     byId("unavailable").hidden = false;
-    for (const id of ["play", "progress", "start", "end", "view-reset", "show-labels", "show-angles", "show-quality", "show-cine", "fullscreen", "see-before", "see-after"]) byId(id).disabled = true;
+    for (const id of ["play", "progress", "start", "end", "view-reset", "show-labels", "show-angles", "show-quality", "show-cine", "show-sound", "fullscreen", "see-before", "see-after"]) if (byId(id)) byId(id).disabled = true;
   }
 
   function textElement(tag, text, className) {
@@ -224,30 +233,30 @@
   }
 
   function togglePlay() {
-    ReactionSound.unlock();
+    Sound.unlock();
     if (playing) { pause(); return; }
     if (progress === 1) seek(0);
     const dH = model.enthalpy.dH;
     // 결합 흔들림: 발열이 클수록 크게 (흡열은 약하게)
-    if (byId("show-cine").checked) viewer?.startCine(dH < 0 ? 0.35 + 0.65 * Math.min(1, -dH / 1500) : 0.15);
+    if (checked("show-cine")) try { viewer?.startCine(dH < 0 ? 0.35 + 0.65 * Math.min(1, -dH / 1500) : 0.15); } catch (e) { console.warn(e); }
     // 재생할 때 3차원 화면 전체가 보이도록 (큰 반응은 화면이 높다)
-    byId("view").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    byId("view")?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
     // 원자가 많을수록 조금 더 천천히 (카메라 연출이 있으면 조금 더 여유 있게)
-    const duration = (byId("show-cine").checked ? 7000 : 5500) + 140 * model.before.atoms.size;
+    const duration = (checked("show-cine") ? 7000 : 5500) + 140 * model.before.atoms.size;
     const startTime = performance.now() - duration * progress;
     playing = true;
     updatePlayButton();
     // 효과음: 진행도가 각 지점을 지날 때 한 번씩
     const cues = [
-      [0.005, () => ReactionSound.start()],
-      [0.03, () => ReactionSound.breakBonds(bondChanges().broken)],
-      [0.18, () => ReactionSound.travel(duration * 0.64 / 1000, model.before.atoms.size)],
-      [0.84, () => ReactionSound.formBonds(bondChanges().formed.length)],
-      [0.97, () => ReactionSound.finish(dH)],
+      [0.005, () => Sound.start()],
+      [0.03, () => Sound.breakBonds(bondChanges().broken)],
+      [0.18, () => Sound.travel(duration * 0.64 / 1000, model.before.atoms.size)],
+      [0.84, () => Sound.formBonds(bondChanges().formed.length)],
+      [0.97, () => Sound.finish(dH)],
     ].filter(([at]) => at > progress);
     function tick(now) {
       seek((now - startTime) / duration);
-      while (cues.length && progress >= cues[0][0]) cues.shift()[1]();
+      while (cues.length && progress >= cues[0][0]) { try { cues.shift()[1](); } catch (e) { console.warn(e); } }
       if (progress < 1) frame = requestAnimationFrame(tick);
       else pause();
     }
@@ -295,7 +304,7 @@
   byId("show-angles").addEventListener("change", event => { if (viewer) { viewer.anglesVisible = event.target.checked; viewer.setProgress(progress); } });
   // 전체 화면 (수업 화면용): 모형·재생 막대·설명을 함께 키운다
   const ws = document.querySelector(".workspace");
-  byId("fullscreen").addEventListener("click", () => {
+  byId("fullscreen")?.addEventListener("click", () => {
     if (document.fullscreenElement) document.exitFullscreen(); else ws.requestFullscreen?.();
   });
   document.addEventListener("fullscreenchange", () => {
@@ -306,8 +315,8 @@
     if (e.code !== "Space" || /INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement?.tagName || "")) return;
     e.preventDefault(); togglePlay();
   });
-  byId("show-quality").addEventListener("change", event => viewer?.setQuality(event.target.checked));
-  byId("show-sound").addEventListener("change", event => { ReactionSound.enabled = event.target.checked; if (event.target.checked) ReactionSound.click(); });
+  byId("show-quality")?.addEventListener("change", event => viewer?.setQuality(event.target.checked));
+  byId("show-sound")?.addEventListener("change", event => { Sound.enabled = event.target.checked; if (event.target.checked) Sound.click(); });
   byId("view-reset").addEventListener("click", () => viewer?.resetView());
   byId("start").addEventListener("click", () => { pause(); seek(0); });
   byId("end").addEventListener("click", () => { pause(); seek(1); });
