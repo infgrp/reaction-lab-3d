@@ -294,6 +294,10 @@
     picker.value = key; remembered.reaction = key;
     // 원자가 많은 반응은 화면을 더 크게
     document.querySelector(".workspace").classList.toggle("big", model.before.atoms.size > 14);
+    // 원자가 20개를 넘는 큰 반응(세포 호흡, 오스트발트법 등)은 번호표가 빽빽하므로 원자 번호를 기본으로 끈다
+    const labels = byId("show-labels");
+    labels.checked = model.before.atoms.size <= 20;
+    if (viewer) viewer.labelsVisible = labels.checked;
     viewer?.resize();
     drawEquation();
     drawLedger();
