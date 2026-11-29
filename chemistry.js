@@ -273,10 +273,68 @@ const Chemistry = (() => {
       products: [["NO", ["N1", "O1"]], ["NO", ["N2", "O2"]]],
       note: "흡열 반응이라 번개나 자동차 엔진 속처럼 온도가 매우 높을 때 일어난다. 공기 중 질소가 질소 산화물이 되는 시작점이다." },
   });
+  // ── 생명과 생활 속 반응: '우리 주변의 분자'(PubChem 구조)를 쓰는 반응
+  //    auto: 원자 대응을 자동으로 (원자가 가장 적게 움직이는 대응), hf: 상태별 표준 생성 엔탈피(kJ/mol), state: 엔탈피 계산의 상태
+  //    출처: H₂O(l) −285.83 · 아세트산(l) −484.1 · 아세트산 에틸(l) −479.86 · 에탄올(l) −276 · 요소(s) −333.3 · 글라이신(s) −528.52 ·
+  //          글리실글라이신(s) −747.7 · L-젖산(s) −694.08 (NIST Chemistry WebBook), 포도당(s) −1271 (CRC, Wikipedia 'Glucose'),
+  //          폼알데하이드(g) −108.7 (CCCBDB, Gurvich), 나머지 기체는 위 species 의 CCCBDB 값
+  Object.assign(reactions, {
+    respiration: { name: "세포 호흡 (포도당 산화)", group: "생명과 생활", arrow: "→", auto: true,
+      reactants: [["m_glucose"], ["O2"], ["O2"], ["O2"], ["O2"], ["O2"], ["O2"]],
+      products: [["CO2"], ["CO2"], ["CO2"], ["CO2"], ["CO2"], ["CO2"], ["H2O"], ["H2O"], ["H2O"], ["H2O"], ["H2O"], ["H2O"]],
+      hf: { m_glucose: -1271, H2O: -285.83 }, state: "포도당 고체, 물 액체, 나머지 기체",
+      note: "세포의 미토콘드리아에서 포도당이 여러 단계를 거쳐 산소와 반응해 이산화 탄소와 물이 되고, 나오는 에너지로 ATP 를 만든다. 전체로 보면 포도당이 타는 반응과 같다." },
+    photosynthesis: { name: "광합성", group: "생명과 생활", arrow: "→", auto: true,
+      reactants: [["CO2"], ["CO2"], ["CO2"], ["CO2"], ["CO2"], ["CO2"], ["H2O"], ["H2O"], ["H2O"], ["H2O"], ["H2O"], ["H2O"]],
+      products: [["m_glucose"], ["O2"], ["O2"], ["O2"], ["O2"], ["O2"], ["O2"]],
+      hf: { m_glucose: -1271, H2O: -285.83 }, state: "포도당 고체, 물 액체, 나머지 기체",
+      note: "식물의 엽록체가 빛 에너지로 이산화 탄소와 물에서 포도당과 산소를 만든다. 세포 호흡의 역반응으로 흡열 반응이다. 실제로 나오는 산소는 물 분자의 산소에서 온다." },
+    fermentation: { name: "알코올 발효", group: "생명과 생활", arrow: "→", auto: true,
+      reactants: [["m_glucose"]],
+      products: [["C2H5OH"], ["C2H5OH"], ["CO2"], ["CO2"]],
+      hf: { m_glucose: -1271, C2H5OH: -276 }, state: "포도당 고체, 에탄올 액체, 이산화 탄소 기체",
+      note: "효모가 산소 없이 포도당을 분해해 에탄올과 이산화 탄소를 만든다. 술을 빚고 빵 반죽이 부푸는 원리이다." },
+    lactic: { name: "젖산 발효", group: "생명과 생활", arrow: "→", auto: true,
+      reactants: [["m_glucose"]],
+      products: [["m_lactic_acid"], ["m_lactic_acid"]],
+      hf: { m_glucose: -1271, m_lactic_acid: -694.08 }, state: "모두 고체",
+      note: "젖산균이 요구르트·김치를 만들 때, 그리고 산소가 모자란 근육에서 일어난다. 포도당 하나가 젖산 둘로 나뉜다." },
+    vinegar: { name: "에탄올 산화 (술 → 식초)", group: "생명과 생활", arrow: "→", auto: true,
+      reactants: [["C2H5OH"], ["O2"]],
+      products: [["m_acetic_acid"], ["H2O"]],
+      hf: { C2H5OH: -276, m_acetic_acid: -484.1, H2O: -285.83 }, state: "에탄올 · 아세트산 · 물 액체, 산소 기체",
+      note: "초산균이 술의 에탄올을 산소로 산화시켜 식초의 아세트산을 만든다." },
+    ester: { name: "에스터화 (아세트산 에틸 합성)", group: "생명과 생활", arrow: "⇌",
+      reactants: [["m_acetic_acid", ["O1", "O2", "C1", "C2", "H1", "H2", "H3", "H4"]], ["C2H5OH", ["C3", "C4", "O3", "H5", "H6", "H7", "H8", "H9", "H10"]]],
+      products: [["m_ethyl_acetate", ["O3", "O2", "C4", "C3", "C2", "C1", "H9", "H10", "H6", "H7", "H8", "H1", "H2", "H3"]], ["H2O", ["O1", "H4", "H5"]]],
+      hf: { m_acetic_acid: -484.1, C2H5OH: -276, m_ethyl_acetate: -479.86, H2O: -285.83 }, state: "모두 액체",
+      note: "산 촉매에서 카복실산과 알코올이 물을 내놓고 에스터가 된다. 과일 향의 정체이다. 산소 동위 원소(¹⁸O) 실험으로, 떨어져 나가는 물의 산소가 아세트산의 –OH 에서 온다는 것이 밝혀졌다. 이 모형도 그 대응을 따른다." },
+    urea_syn: { name: "요소 합성", group: "생명과 생활", arrow: "→", auto: true,
+      reactants: [["NH3"], ["NH3"], ["CO2"]],
+      products: [["m_urea"], ["H2O"]],
+      hf: { m_urea: -333.3, H2O: -285.83 }, state: "요소 고체, 물 액체, 나머지 기체",
+      note: "암모니아와 이산화 탄소로 질소 비료인 요소를 만드는 공업 반응이다. 우리 간도 요소 회로로 암모니아를 요소로 바꾼다." },
+    peptide: { name: "펩타이드 결합 (글라이신 2개)", group: "생명과 생활", arrow: "→", auto: true,
+      reactants: [["m_glycine"], ["m_glycine"]],
+      products: [["m_glycylglycine"], ["H2O"]],
+      hf: { m_glycine: -528.52, m_glycylglycine: -747.7, H2O: -285.83 }, state: "아미노산 · 다이펩타이드 고체, 물 액체",
+      note: "아미노산 두 개가 물 한 분자를 내놓고 펩타이드 결합(–CO–NH–)으로 이어진다. 단백질은 이렇게 수십~수천 개의 아미노산이 이어진 것이다. 흡열 반응이라 몸속에서는 ATP 의 에너지를 써서 리보솜이 만든다." },
+    methanol_burn: { name: "메탄올 연소", group: "생명과 생활", arrow: "→", auto: true,
+      reactants: [["CH3OH"], ["CH3OH"], ["O2"], ["O2"], ["O2"]],
+      products: [["CO2"], ["CO2"], ["H2O"], ["H2O"], ["H2O"], ["H2O"]],
+      note: "메탄올은 그을음 없이 타는 연료로 경주용 자동차·연료 전지에 쓴다." },
+    formaldehyde: { name: "메탄올 산화 (폼알데하이드)", group: "생명과 생활", arrow: "→", auto: true,
+      reactants: [["CH3OH"], ["CH3OH"], ["O2"]],
+      products: [["m_formaldehyde"], ["m_formaldehyde"], ["H2O"], ["H2O"]],
+      hf: { m_formaldehyde: -108.7 },
+      note: "은 촉매에서 메탄올을 산화시켜 폼알데하이드를 만든다. 수지·접착제의 원료이다. 메탄올을 마시면 몸속에서도 이렇게 바뀌어 독성을 낸다." },
+  });
+
   // 고르는 화면의 갈래와 순서
   const ORDER = { "합성": ["water", "ammonia", "hcl", "hf"], "연소": ["methane", "propane", "acetylene", "ethanol", "co", "h2s"],
     "분해": ["electrolysis", "peroxide", "ozone", "hi"], "유기 반응": ["hydrogenation", "chloroethane", "chlorination", "hydration"],
-    "공업": ["reforming", "shift", "methanol", "ostwald", "so2"], "대기": ["lightning", "no", "dimer"] };
+    "공업": ["reforming", "shift", "methanol", "ostwald", "so2"], "대기": ["lightning", "no", "dimer"],
+    "생명과 생활": ["respiration", "photosynthesis", "fermentation", "lactic", "vinegar", "ester", "urea_syn", "peptide", "methanol_burn", "formaldehyde"] };
 
   // ── 배치 1: 분자를 주축 방향으로 돌린다 (가장 길게 퍼진 축 → x, 둘째 → y). 평면 분자는 화면을 마주 본다
   function principalTurn(key) {
@@ -429,7 +487,8 @@ const Chemistry = (() => {
   }
 
   function buildReaction(key) {
-    const def = reactions[key];
+    const def0 = reactions[key], prep = prepare(def0, key);
+    const def = { ...def0, reactants: prep.reactants, products: prep.products };
     const startPos = layoutReactants(def.reactants);
     const before = buildSide(def.reactants, startPos);
     const posMap = new Map([...before.atoms].map(([id, a]) => [id, a.position]));
@@ -446,13 +505,144 @@ const Chemistry = (() => {
     const offsets = detours(ids, new Map(ids.map(id => [id, before.atoms.get(id).position])),
       new Map(ids.map(id => [id, after.atoms.get(id).position])), radius);
     // 반응 엔탈피 ΔH° = Σ ΔfH°(생성물) − Σ ΔfH°(반응물)
-    const sumHf = list => list.reduce((s, [k]) => s + species[k].Hf, 0);
+    const hf = k => def.hf?.[k] ?? species[k].Hf;
+    const sumHf = list => list.reduce((s, [k]) => s + hf(k), 0);
     const Hr = sumHf(def.reactants), Hp = sumHf(def.products);
     const kinds = side => [...new Set(side.map(([k]) => k))];
     return {
       key, name: def.name, arrow: def.arrow, note: def.note, before, after, offsets,
-      enthalpy: { reactants: Hr, products: Hp, dH: Hp - Hr },
+      enthalpy: { reactants: Hr, products: Hp, dH: Hp - Hr, state: def.state || "모두 기체" },
       shapes: { before: kinds(def.reactants).map(shapeOf), after: kinds(def.products).map(shapeOf) },
+    };
+  }
+
+  // ── 분자 구조 보기: 분자 하나를 반응 화면과 같은 형식(반응 전 = 반응 후)으로 만든다
+  const MASS = { H: 1.008, C: 12.011, N: 14.007, O: 15.999, F: 18.998, S: 32.06, Cl: 35.45, I: 126.904 };
+  const SUB = n => String(n).replace(/\d/g, d => "₀₁₂₃₄₅₆₇₈₉"[d]);
+  function hillFormula(els) {
+    const c = {}; for (const e of els) c[e] = (c[e] || 0) + 1;
+    const keys = Object.keys(c).sort((a, b) => (c.C ? (a === "C" ? -1 : b === "C" ? 1 : a === "H" ? -1 : b === "H" ? 1 : 0) : 0) || a.localeCompare(b));
+    return keys.map(k => k + (c[k] > 1 ? SUB(c[k]) : "")).join("");
+  }
+  const molData = () => (typeof MOLECULES !== "undefined" ? MOLECULES : globalThis.MOLECULES);
+  // '우리 주변의 분자' 하나를 species 에 등록하고 species 키를 돌려준다
+  function registerMolecule(key) {
+    const M = molData()?.items[key];
+    if (!M) return key;
+    if (M.species) return M.species;
+    species[key] ??= { name: M.name.replace(/ \(.*\)$/, ""), formula: hillFormula(M.elements), elements: M.elements, xyz: M.xyz, bonds: M.bonds, shape: "", Hf: null, cid: M.cid };
+    return key;
+  }
+  // 헝가리안 방법: n×n 비용 행렬의 최소 비용 짝짓기 → 각 행의 열 번호
+  function hungarian(C) {
+    const n = C.length, INF = 1e18, u = new Array(n + 1).fill(0), v = new Array(n + 1).fill(0), p = new Array(n + 1).fill(0), way = new Array(n + 1).fill(0);
+    for (let i = 1; i <= n; i++) {
+      p[0] = i; let j0 = 0; const minv = new Array(n + 1).fill(INF), used = new Array(n + 1).fill(false);
+      do {
+        used[j0] = true; const i0 = p[j0]; let delta = INF, j1 = 0;
+        for (let j = 1; j <= n; j++) if (!used[j]) {
+          const cur = C[i0 - 1][j - 1] - u[i0] - v[j];
+          if (cur < minv[j]) { minv[j] = cur; way[j] = j0; }
+          if (minv[j] < delta) { delta = minv[j]; j1 = j; }
+        }
+        for (let j = 0; j <= n; j++) if (used[j]) { u[p[j]] += delta; v[j] -= delta; } else minv[j] -= delta;
+        j0 = j1;
+      } while (p[j0] !== 0);
+      do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+    }
+    const ans = new Array(n);
+    for (let j = 1; j <= n; j++) ans[p[j] - 1] = j - 1;
+    return ans;
+  }
+  // 원자 대응 자동: 반응물 원자에 번호를 붙이고, 생성물 자리마다 '가장 적게 움직이는' 원자를 원소별로 짝짓는다.
+  // 짝짓기 → 생성물 배치(호른) → 다시 짝짓기를 몇 번 되풀이한다
+  const autoCache = {};
+  let Chemistry_rebuild = false;
+  // 자동 원자 대응을 미리 계산해 둔 것 (원자가 적게 움직이고 결합을 많이 지키는 대응). 반응을 바꾸면 Chemistry._rebuildMaps() 로 다시 만든다
+  const AUTO_MAPS = {"respiration":{"reactants":[["m_glucose",["O1","O2","O3","O4","O5","O6","C1","C2","C3","C4","C5","C6","H1","H2","H3","H4","H5","H6","H7","H8","H9","H10","H11","H12"]],["O2",["O7","O8"]],["O2",["O9","O10"]],["O2",["O11","O12"]],["O2",["O13","O14"]],["O2",["O15","O16"]],["O2",["O17","O18"]]],"products":[["CO2",["C3","O9","O17"]],["CO2",["C6","O13","O14"]],["CO2",["C5","O5","O1"]],["CO2",["C4","O12","O10"]],["CO2",["C1","O16","O15"]],["CO2",["C2","O18","O11"]],["H2O",["O7","H5","H2"]],["H2O",["O6","H7","H12"]],["H2O",["O2","H6","H8"]],["H2O",["O4","H10","H3"]],["H2O",["O3","H9","H1"]],["H2O",["O8","H4","H11"]]]},"photosynthesis":{"reactants":[["CO2",["C1","O1","O2"]],["CO2",["C2","O3","O4"]],["CO2",["C3","O5","O6"]],["CO2",["C4","O7","O8"]],["CO2",["C5","O9","O10"]],["CO2",["C6","O11","O12"]],["H2O",["O13","H1","H2"]],["H2O",["O14","H3","H4"]],["H2O",["O15","H5","H6"]],["H2O",["O16","H7","H8"]],["H2O",["O17","H9","H10"]],["H2O",["O18","H11","H12"]]],"products":[["m_glucose",["O3","O15","O17","O12","O8","O1","C3","C5","C2","C6","C4","C1","H6","H10","H3","H12","H8","H4","H2","H5","H9","H11","H7","H1"]],["O2",["O9","O11"]],["O2",["O2","O4"]],["O2",["O6","O5"]],["O2",["O7","O10"]],["O2",["O13","O14"]],["O2",["O16","O18"]]]},"fermentation":{"reactants":[["m_glucose",["O1","O2","O3","O4","O5","O6","C1","C2","C3","C4","C5","C6","H1","H2","H3","H4","H5","H6","H7","H8","H9","H10","H11","H12"]]],"products":[["C2H5OH",["C3","C6","O6","H12","H3","H8","H5","H7","H6"]],["C2H5OH",["C2","C4","O4","H1","H10","H9","H2","H4","H11"]],["CO2",["C1","O2","O3"]],["CO2",["C5","O5","O1"]]]},"lactic":{"reactants":[["m_glucose",["O1","O2","O3","O4","O5","O6","C1","C2","C3","C4","C5","C6","H1","H2","H3","H4","H5","H6","H7","H8","H9","H10","H11","H12"]]],"products":[["m_lactic_acid",["O6","O1","O5","C6","C3","C5","H6","H3","H7","H5","H12","H10"]],["m_lactic_acid",["O3","O2","O4","C2","C4","C1","H2","H11","H4","H1","H9","H8"]]]},"vinegar":{"reactants":[["C2H5OH",["C1","C2","O1","H1","H2","H3","H4","H5","H6"]],["O2",["O2","O3"]]],"products":[["m_acetic_acid",["O1","O2","C1","C2","H3","H4","H2","H1"]],["H2O",["O3","H5","H6"]]]},"urea_syn":{"reactants":[["NH3",["N1","H1","H2","H3"]],["NH3",["N2","H4","H5","H6"]],["CO2",["C1","O1","O2"]]],"products":[["m_urea",["O1","N2","N1","C1","H5","H6","H3","H2"]],["H2O",["O2","H1","H4"]]]},"peptide":{"reactants":[["m_glycine",["O1","O2","N1","C1","C2","H1","H2","H3","H4","H5"]],["m_glycine",["O3","O4","N2","C3","C4","H6","H7","H8","H9","H10"]]],"products":[["m_glycylglycine",["O4","O1","O2","N1","N2","C1","C4","C3","C2","H1","H2","H4","H7","H6","H8","H9","H5"]],["H2O",["O3","H3","H10"]]]},"methanol_burn":{"reactants":[["CH3OH",["C1","O1","H1","H2","H3","H4"]],["CH3OH",["C2","O2","H5","H6","H7","H8"]],["O2",["O3","O4"]],["O2",["O5","O6"]],["O2",["O7","O8"]]],"products":[["CO2",["C1","O7","O5"]],["CO2",["C2","O8","O2"]],["H2O",["O4","H5","H6"]],["H2O",["O1","H2","H4"]],["H2O",["O6","H3","H1"]],["H2O",["O3","H8","H7"]]]},"formaldehyde":{"reactants":[["CH3OH",["C1","O1","H1","H2","H3","H4"]],["CH3OH",["C2","O2","H5","H6","H7","H8"]],["O2",["O3","O4"]]],"products":[["m_formaldehyde",["O3","C1","H1","H2"]],["m_formaldehyde",["O2","C2","H6","H7"]],["H2O",["O1","H4","H3"]],["H2O",["O4","H5","H8"]]]}};
+  function prepare(def, key) {
+    const reg = list => list.map(([k, ids]) => [registerMolecule(k), ids]);
+    let reactants = reg(def.reactants), products = reg(def.products);
+    if (!def.auto) return { reactants, products };
+    if (autoCache[key]) return autoCache[key];
+    if (AUTO_MAPS[key] && !Chemistry_rebuild) return (autoCache[key] = AUTO_MAPS[key]);   // 미리 계산해 둔 대응 (아래 AUTO_MAPS)
+    const cnt = {};
+    reactants = reactants.map(([k]) => [k, species[k].elements.map(e => e + (cnt[e] = (cnt[e] || 0) + 1))]);
+    const rPos = layoutReactants(reactants), start = new Map();
+    reactants.forEach(([, ids], m) => ids.forEach((id, i) => start.set(id, rPos[m][i])));
+    const slots = [];                                   // 생성물의 원자 자리 [분자, 원자, 원소]
+    products.forEach(([k], m) => species[k].elements.forEach((e, i) => slots.push([m, i, e])));
+    // 반응물의 결합(원자 쌍) — 가능한 한 끊지 않는 대응을 고른다
+    const rBond = new Set();
+    reactants.forEach(([k, rid]) => species[k].bonds.forEach(([i, j]) => { rBond.add(rid[i] + "|" + rid[j]); rBond.add(rid[j] + "|" + rid[i]); }));
+    const pNb = products.map(([k]) => { const nb = species[k].elements.map(() => []); species[k].bonds.forEach(([i, j]) => { nb[i].push(j); nb[j].push(i); }); return nb; });
+    const elements = [...new Set(slots.map(s => s[2]))];
+    let seed = 7; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const kept = ids => products.reduce((t, [k], m) => t + species[k].bonds.filter(([i, j]) => rBond.has(ids[m][i] + "|" + ids[m][j])).length, 0);
+    let best = null;
+    for (let trial = 0; trial < 10; trial++) {
+      // 처음 배치: 생성물을 늘어놓되 시도마다 순서와 방향을 바꾼다
+      const order = products.map((_, m) => m); if (trial) order.sort(() => rand() - 0.5);
+      let pPos = new Array(products.length);
+      const lay = layoutReactants(order.map(m => products[m]));
+      order.forEach((m, o) => {
+        const c = V.mean(lay[o]), q = trial ? qaxis([rand() - 0.5, rand() - 0.5, rand() - 0.5], 360 * rand()) : [1, 0, 0, 0];
+        pPos[m] = lay[o].map(p => V.add(c, qrot(q, V.sub(p, c))));
+      });
+      let ids = products.map(([k]) => species[k].elements.map(() => null));
+      for (let it = 0; it < 8; it++) {
+        const w = it < 2 ? 0 : 3.0;                     // 처음엔 거리만, 그다음엔 결합을 지키는 쪽에 점수
+        for (const el of elements) {
+          const mine = slots.filter(s => s[2] === el), atoms = [...start.keys()].filter(id => id.replace(/\d+$/, "") === el);
+          if (mine.length !== atoms.length) throw new Error(key + ": " + el + " 원자 수가 반응 전후에 다릅니다.");
+          const C = mine.map(([m, i]) => atoms.map(id => {
+            const d = V.sub(pPos[m][i], start.get(id));
+            let bonus = 0; for (const j of pNb[m][i]) if (ids[m][j] && rBond.has(id + "|" + ids[m][j])) bonus++;
+            return V.dot(d, d) - w * bonus;
+          }));
+          hungarian(C).forEach((j, r) => { const [m, i] = mine[r]; ids[m][i] = atoms[j]; });
+        }
+        pPos = layoutProducts(products.map(([k], m) => [k, ids[m].slice()]), start);
+      }
+      // 국소 탐색: 같은 원소 두 자리의 원자를 맞바꿔 결합을 더 지키면(거리는 조금 손해 봐도) 바꾼다
+      for (let pass = 0; pass < 3; pass++) {
+        let improved = true, guard = 0;
+        const sc = () => { let tr = 0; products.forEach((_, m) => ids[m].forEach((id, i) => { const d = V.sub(pPos[m][i], start.get(id)); tr += V.dot(d, d); })); return kept(ids) * 20 - tr; };
+        let cur = sc();
+        while (improved && guard++ < 40) {
+          improved = false;
+          for (const el of elements) {
+            const mine = slots.filter(s => s[2] === el);
+            for (let a = 0; a < mine.length; a++) for (let b = a + 1; b < mine.length; b++) {
+              const [ma, ia] = mine[a], [mb, ib] = mine[b];
+              [ids[ma][ia], ids[mb][ib]] = [ids[mb][ib], ids[ma][ia]];
+              const s2 = sc();
+              if (s2 > cur + 1e-9) { cur = s2; improved = true; } else [ids[ma][ia], ids[mb][ib]] = [ids[mb][ib], ids[ma][ia]];
+            }
+          }
+        }
+        pPos = layoutProducts(products.map(([k], m) => [k, ids[m].slice()]), start);
+      }
+      let travel = 0; products.forEach((_, m) => ids[m].forEach((id, i) => { const d = V.sub(pPos[m][i], start.get(id)); travel += V.dot(d, d); }));
+      const score = kept(ids) * 20 - travel;
+      if (!best || score > best.score) best = { score, ids: ids.map(a => a.slice()) };
+    }
+    return (autoCache[key] = { reactants, products: products.map(([k], m) => [k, best.ids[m]]) });
+  }
+
+  function buildMolecule(key) {
+    const M = molData().items[key];
+    const sk = registerMolecule(key);
+    const s = species[sk], count = {};
+    const ids = s.elements.map(e => e + (count[e] = (count[e] || 0) + 1));
+    const pts = principalTurn(sk);
+    const before = buildSide([[sk, ids]], [pts]), after = buildSide([[sk, ids]], [pts.map(p => p.slice())]);
+    const mass = s.elements.reduce((t, e) => t + MASS[e], 0);
+    return {
+      key, kind: "molecule", name: M.name, desc: M.desc, formula: s.formula, hill: hillFormula(s.elements), mass,
+      source: M.species ? { kind: "cccbdb", cas: s.cas } : { kind: "pubchem", cid: M.cid, iupac: M.iupac },
+      speciesKey: sk, arrow: "", note: M.desc, before, after, offsets: new Map(ids.map(id => [id, [0, 0, 0]])),
+      enthalpy: null, shapes: { before: [shapeOf(sk)], after: [] },
     };
   }
 
@@ -461,6 +651,7 @@ const Chemistry = (() => {
     return species[group.speciesKey].name + " 분자" + (numbered ? " " + numberTag(group.index) : "");
   }
 
-  return { elements, species, reactions, ORDER, buildReaction, atomLabel, groupName, orderText, V, angleAt };
+  return { _rebuildMaps: () => { Chemistry_rebuild = true; const out = {}; for (const [k, r] of Object.entries(reactions)) if (r.auto) out[k] = prepare(r, k); Chemistry_rebuild = false; return out; },
+    elements, species, reactions, ORDER, buildReaction, buildMolecule, MASS, atomLabel, groupName, orderText, V, angleAt };
 })();
 if (typeof module !== "undefined") module.exports = Chemistry;

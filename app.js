@@ -12,7 +12,7 @@
   const progressInput = byId("progress");
   const atomInput = byId("atom");
   const playButton = byId("play");
-  let viewer = null, model = null, reactionButtons = [];
+  let viewer = null, model = null, mode = "reaction";
   let progress = 0, playing = false, frame = 0, phase = "";
 
   function showMessage(message) {
@@ -36,23 +36,47 @@
     return marker;
   }
 
-  // 반응 고르기: 갈래(합성·연소·분해·대기)별로
+  // ── 고르기: 위쪽 드롭다운 하나 (갈래별 묶음). 모드에 따라 반응 또는 분자 목록
+  const picker = byId("picker");
+  const listFor = m => m === "reaction"
+    ? Object.entries(Chemistry.ORDER).map(([g, keys]) => [g, keys.map(k => [k, Chemistry.reactions[k].name])])
+    : Object.entries(MOLECULES.order).map(([g, keys]) => [g, keys.map(k => [k, MOLECULES.items[k].name])]);
   function drawPicker() {
-    const picker = byId("picker");
-    for (const [name, keys] of Object.entries(Chemistry.ORDER)) {
-      const list = keys.map(key => [key, Chemistry.reactions[key]]);
-      const box = document.createElement("div");
-      box.className = "picker-group";
-      box.append(textElement("span", name, "picker-name"));
-      for (const [key, r] of list) {
-        const b = textElement("button", r.name);
-        b.type = "button"; b.dataset.reaction = key; b.setAttribute("aria-pressed", "false");
-        b.addEventListener("click", () => loadReaction(key));
-        box.append(b);
-        reactionButtons.push(b);
-      }
-      picker.append(box);
+    picker.replaceChildren();
+    for (const [g, list] of listFor(mode)) {
+      const og = document.createElement("optgroup");
+      og.label = g + " (" + list.length + ")";
+      for (const [k, name] of list) og.append(new Option(name, k));
+      picker.append(og);
     }
+    picker.setAttribute("aria-label", mode === "reaction" ? "화학 반응 고르기" : "분자 고르기");
+  }
+  const allKeys = () => listFor(mode).flatMap(([, list]) => list.map(([k]) => k));
+  function step(d) {
+    const keys = allKeys(), i = keys.indexOf(picker.value);
+    open(keys[(i + d + keys.length) % keys.length]);
+  }
+  function open(key) { if (mode === "reaction") loadReaction(key); else loadMolecule(key); }
+
+  // ── 모드 바꾸기: 반응 ↔ 분자 구조
+  const remembered = { reaction: "water", molecule: "m_caffeine" };
+  function setMode(m, key) {
+    if (m !== mode) pause();
+    mode = m;
+    document.body.classList.toggle("mode-molecule", m === "molecule");
+    document.querySelectorAll(".mode-tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.mode === m)));
+    drawPicker();
+    // 분자 보기: 원자 번호는 끄고(큰 분자는 번호가 빽빽하다) 천천히 돌린다
+    const labels = byId("show-labels");
+    labels.checked = m === "reaction";
+    if (viewer) viewer.labelsVisible = labels.checked;
+    viewer?.setAutoRotate(m === "molecule" && checked("show-rotate"));
+    viewer?.setSpaceFill(m === "molecule" && byId("show-space").checked);
+    if (viewer) viewer.autoFit = m === "molecule";
+    byId("foot-help").textContent = m === "reaction"
+      ? "드래그 회전 · 휠 확대 · 스페이스 재생 · 점선 막대는 공명 구조의 평균 결합"
+      : "드래그 회전 · 휠 확대 · ‹ › 또는 ← → 로 다른 분자 · 점선 막대는 공명(방향족) 결합";
+    open(key || remembered[m]);
   }
 
   function drawEquation() {
@@ -118,7 +142,7 @@
     const fmt = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toLocaleString("ko-KR", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
     byId("dh").textContent = "ΔH° = " + fmt(dH) + " kJ";
     byId("dh-kind").textContent = dH < 0 ? "발열 반응 — 생성물의 엔탈피가 더 낮다" : "흡열 반응 — 생성물의 엔탈피가 더 높다";
-    byId("dh-detail").textContent = "ΣΔfH° 반응물 " + fmt(reactants) + " · 생성물 " + fmt(products) + " (kJ, 298 K, 기체)";
+    byId("dh-detail").textContent = "ΣΔfH° 반응물 " + fmt(reactants) + " · 생성물 " + fmt(products) + " (kJ, 298 K, " + model.enthalpy.state + ")";
     const svg = byId("energy-diagram"), top = Math.max(reactants, products), bot = Math.min(reactants, products);
     const y = v => top === bot ? 46 : 14 + (top - v) / (top - bot) * 62;
     const yr = y(reactants), yp = y(products), exo = dH < 0;
@@ -160,8 +184,8 @@
     for (const [key, s] of Object.entries(Chemistry.species)) {
       if (!used.has(key)) continue;
       const a = textElement("a", s.formula);
-      a.href = "https://cccbdb.nist.gov/exp2x.asp?casno=" + s.cas; a.target = "_blank"; a.rel = "noopener";
-      a.title = "ΔfH° " + s.Hf + " kJ/mol (" + s.ref + ")";
+      a.href = s.cid ? "https://pubchem.ncbi.nlm.nih.gov/compound/" + s.cid : "https://cccbdb.nist.gov/exp2x.asp?casno=" + s.cas; a.target = "_blank"; a.rel = "noopener";
+      a.title = s.cid ? "PubChem 3차원 구조" : "ΔfH° " + s.Hf + " kJ/mol (" + s.ref + ")";
       box.append(a);
     }
   }
@@ -267,7 +291,7 @@
     pause();
     model = Chemistry.buildReaction(key);
     viewer?.load(model);
-    for (const button of reactionButtons) button.setAttribute("aria-pressed", String(button.dataset.reaction === key));
+    picker.value = key; remembered.reaction = key;
     // 원자가 많은 반응은 화면을 더 크게
     document.querySelector(".workspace").classList.toggle("big", model.before.atoms.size > 14);
     viewer?.resize();
@@ -287,7 +311,49 @@
     if (history.replaceState) history.replaceState(null, "", "#" + key);
   }
 
-  drawPicker();
+  function loadMolecule(key) {
+    pause();
+    model = Chemistry.buildMolecule(key);
+    picker.value = key; remembered.molecule = key;
+    viewer?.load(model);
+    viewer?.setSelection(null);
+    document.querySelector(".workspace").classList.toggle("big", model.before.atoms.size > 14);
+    viewer?.resize();
+    viewer?.resetView();
+    const group = Object.entries(MOLECULES.order).find(([, keys]) => keys.includes(key))[0];
+    byId("reaction-name").textContent = group;
+    const eq = byId("equation");
+    eq.replaceChildren(document.createTextNode(model.name + " "), textElement("span", model.formula, "mol-formula-inline"));
+    eq.style.fontSize = model.name.length > 12 ? "clamp(22px, 2.4vw, 34px)" : "";
+    const chip = byId("phase"); chip.dataset.state = "molecule"; chip.textContent = model.before.atoms.size + "개 원자"; phase = "";
+    // 범례 · 분자 정보
+    const legend = byId("legend"); legend.replaceChildren();
+    const symbols = [...model.before.atomCounts.keys()].sort((a, b) => Chemistry.elements[a].number - Chemistry.elements[b].number);
+    for (const sym of symbols) { const it = document.createElement("span"); it.append(dot(sym, "dot"), Chemistry.elements[sym].name + " " + sym); legend.append(it); }
+    byId("mol-formula").textContent = model.hill;
+    byId("mol-mass").textContent = "몰 질량 " + model.mass.toFixed(2) + " g/mol";
+    byId("mol-desc").textContent = model.desc;
+    const body = byId("mol-counts"); body.replaceChildren();
+    const row = (label, value, marker, cls) => {
+      const tr = body.insertRow(); if (cls) tr.className = cls;
+      const th = document.createElement("th"); th.scope = "row"; if (marker) th.append(marker); th.append(label);
+      tr.append(th, textElement("td", String(value)));
+    };
+    const head = t => { const tr = body.insertRow(); tr.className = "divider"; const th = textElement("th", t); th.colSpan = 2; tr.append(th); };
+    head("원자 수");
+    for (const sym of symbols) row(Chemistry.elements[sym].name + " " + sym, model.before.atomCounts.get(sym), dot(sym, "atom-dot"));
+    head("결합 수");
+    for (const [name, n] of model.before.bondCounts) row(name, n);
+    const sh = model.shapes.before[0];
+    byId("mol-shape").textContent = sh?.shape ? "모양: " + sh.shape + (sh.angle != null ? " · " + sh.angleName + " " + sh.angle.toFixed(1) + "°" : "") : "";
+    const src = byId("mol-source"); src.replaceChildren();
+    const a = document.createElement("a"); a.target = "_blank"; a.rel = "noopener";
+    if (model.source.kind === "pubchem") { a.href = "https://pubchem.ncbi.nlm.nih.gov/compound/" + model.source.cid; a.textContent = "PubChem CID " + model.source.cid; src.append("구조 자료 · ", a, " (계산된 3차원 구조)"); }
+    else { a.href = "https://cccbdb.nist.gov/exp2x.asp?casno=" + model.source.cas; a.textContent = "NIST CCCBDB"; src.append("구조 자료 · ", a, " (기체 분자 실험값)"); }
+    byId("note").textContent = model.desc;
+    if (history.replaceState) history.replaceState(null, "", "#" + key);
+  }
+
   if (!window.BABYLON) {
     showMessage("Babylon.js를 읽을 수 없습니다. 압축을 모두 풀고 vendor 폴더와 같은 위치에 있는 index.html을 열어 주세요.");
   } else {
@@ -313,6 +379,7 @@
   // 스페이스: 재생·정지
   document.addEventListener("keydown", e => {
     if (e.code !== "Space" || /INPUT|SELECT|TEXTAREA|BUTTON/.test(document.activeElement?.tagName || "")) return;
+    if (mode !== "reaction") return;
     e.preventDefault(); togglePlay();
   });
   byId("show-quality")?.addEventListener("change", event => viewer?.setQuality(event.target.checked));
@@ -325,6 +392,18 @@
   progressInput.addEventListener("input", () => { pause(); seek(Number(progressInput.value) / 100); });
   playButton.addEventListener("click", togglePlay);
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+  picker.addEventListener("change", () => open(picker.value));
+  byId("prev").addEventListener("click", () => step(-1));
+  byId("next").addEventListener("click", () => step(1));
+  document.querySelectorAll(".mode-tabs button").forEach(b => b.addEventListener("click", () => { if (b.dataset.mode !== mode) setMode(b.dataset.mode); }));
+  byId("show-space").addEventListener("change", e => viewer?.setSpaceFill(mode === "molecule" && e.target.checked));
+  byId("show-rotate").addEventListener("change", e => viewer?.setAutoRotate(mode === "molecule" && e.target.checked));
+  // ← → : 이전·다음 (입력 칸에서는 제외)
+  document.addEventListener("keydown", e => {
+    if (!/^Arrow(Left|Right)$/.test(e.key) || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || "") || document.activeElement === byId("canvas")) return;
+    e.preventDefault(); step(e.key === "ArrowLeft" ? -1 : 1);
+  });
   const first = location.hash.slice(1);
-  loadReaction(Chemistry.reactions[first] ? first : "water");
+  if (typeof MOLECULES !== "undefined" && MOLECULES.items[first]) setMode("molecule", first);
+  else setMode("reaction", Chemistry.reactions[first] ? first : "water");
 })();

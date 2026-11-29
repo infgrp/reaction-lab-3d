@@ -83,7 +83,9 @@ class ReactionViewer {
     this.observer.observe(canvas);
     this.slowFrames = 0;
     this.engine.runRenderLoop(() => {
-      this.updateCine(Math.min(0.1, this.engine.getDeltaTime() / 1000));
+      const dt = Math.min(0.1, this.engine.getDeltaTime() / 1000);
+      this.updateCine(dt);
+      this.updateSpaceFill(dt);
       this.drawBonds();
       scene.render();
       this.drawLabels();
@@ -224,7 +226,24 @@ class ReactionViewer {
     const radius = Math.max(((y1 - y0) / 2 + 0.42) / tanH, ((x1 - x0) / 2 + 0.36) / (tanH * ratio)) + front * 0.6;
     return { target, radius };
   }
-  points() { return [...this.atoms.values()].map(a => ({ p: a.mesh.position, r: a.radius })); }
+  points() { return [...this.atoms.values()].map(a => ({ p: a.mesh.position, r: a.radius * a.mesh.scaling.x })); }
+
+  // ── 공간 채움 모형: 원자를 판데르발스 반지름(Bondi)까지 키우고 결합 막대를 감춘다
+  static VDW = { H: 1.2, C: 1.7, N: 1.55, O: 1.52, F: 1.47, S: 1.8, Cl: 1.75, I: 1.98 };
+  setSpaceFill(on) { this.spaceTarget = on ? 1 : 0; }
+  updateSpaceFill(dt) {
+    const target = this.spaceTarget || 0;
+    if (Math.abs((this.spaceK || 0) - target) < 1e-3) { this.spaceK = target; if (this.spaceDone === target) return; this.spaceDone = target; }
+    else { this.spaceK = (this.spaceK || 0) + (target - (this.spaceK || 0)) * Math.min(1, dt * 6); this.spaceDone = null; }
+    for (const a of this.atoms.values()) a.mesh.scaling.setAll(1 + (ReactionViewer.VDW[a.element] / a.radius - 1) * this.spaceK);
+    if (!this.cine?.on && this.autoFit) { const f = this.frameFor(this.camera.alpha, this.camera.beta, this.points()); this.camera.radius += (f.radius - this.camera.radius) * Math.min(1, dt * 6); }
+  }
+  // 분자 구조 보기: 가만히 두면 천천히 돈다
+  setAutoRotate(on) {
+    this.camera.useAutoRotationBehavior = on;
+    const b = this.camera.autoRotationBehavior;
+    if (b) { b.idleRotationSpeed = 0.32; b.idleRotationWaitTime = 1800; b.idleRotationSpinupTime = 900; b.zoomStopsAnimation = false; }
+  }
   setCamera(target, alpha, beta, radius) {
     this.camera.setTarget(target);                 // setTarget 이 각·거리를 다시 계산하므로 먼저 부른 뒤 덮어쓴다
     this.camera.alpha = alpha; this.camera.beta = beta; this.camera.radius = radius;
@@ -314,7 +333,7 @@ class ReactionViewer {
       this.shadow.addShadowCaster(mesh);
       const label = this.makeLabel("atom-label", Chemistry.atomLabel(id));
       this.atoms.set(id, {
-        mesh, label, radius: info.radius, start: vec(atom.position), end: vec(model.after.atoms.get(id).position),
+        mesh, label, radius: info.radius, element: atom.element, start: vec(atom.position), end: vec(model.after.atoms.get(id).position),
         offset: vec(model.offsets.get(id) || [0, 0, 0])
       });
     }
@@ -326,6 +345,8 @@ class ReactionViewer {
       for (const shape of model.shapes[side]) if (shape.angleAtoms) this.addAngle(side, shape);
     }
     this.stopCine();
+    this.spaceK = this.spaceTarget || 0; this.spaceDone = null;
+    for (const a of this.atoms.values()) a.mesh.scaling.setAll(1 + (ReactionViewer.VDW[a.element] / a.radius - 1) * this.spaceK);
     this.setProgress(0);
     this.resetView();
   }
@@ -422,7 +443,7 @@ class ReactionViewer {
   drawBonds() {
     const eye = this.camera.position;
     for (const bond of this.bonds) {
-      const opacity = bond.side === "before" ? this.beforeOpacity : this.afterOpacity;
+      const opacity = (bond.side === "before" ? this.beforeOpacity : this.afterOpacity) * (1 - (this.spaceK || 0));
       let normal;
       if (bond.rods.length > 1 && opacity > 0) {
         normal = BABYLON.Vector3.Cross(bond.direction, eye.subtract(bond.middle));
@@ -477,7 +498,7 @@ class ReactionViewer {
     }
     for (const group of this.groups) {
       const opacity = group.side === "before" ? this.beforeOpacity : this.afterOpacity;
-      group.label.hidden = opacity < 0.45;
+      group.label.hidden = opacity < 0.45 || this.model.kind === "molecule";   // 분자 보기에서는 제목에 이미 분자식이 있다
       if (group.label.hidden) continue;
       const members = group.ids.map(id => this.atoms.get(id));
       const x = members.reduce((sum, atom) => sum + atom.screen.x, 0) / members.length;

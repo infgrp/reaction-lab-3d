@@ -186,3 +186,181 @@ h1 { display: flex; align-items: center; gap: 12px; font-size: clamp(28px, 3vw, 
 .workspace:fullscreen .view { flex: 1; height: auto; min-height: 320px; }
 .workspace:fullscreen .equation { font-size: clamp(30px, 3.4vw, 54px) !important; }
 .workspace:fullscreen .reaction-note { display: none; }
+
+/* ══ v7: 위 메뉴를 드롭다운으로, 오른쪽 간격 줄이기, 3차원 화면 키우기, 분자 구조 보기 ══ */
+main { width: min(1440px, 100%); padding: clamp(10px, 1.8vw, 26px) clamp(10px, 2vw, 30px); }
+.page-head { margin-bottom: 12px; gap: 16px; flex-wrap: wrap; }
+h1 { font-size: clamp(22px, 2.2vw, 30px); }
+.menu-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mode-tabs { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid #c9d7d0; background: #e5ece5; border-radius: 10px; }
+.mode-tabs button { border: 0; padding: 7px 13px; border-radius: 7px; font-size: 13.5px; font-weight: 700; background: transparent; color: #4a6260; white-space: nowrap; }
+.mode-tabs button[aria-selected=true] { background: var(--accent); color: #fff; box-shadow: 0 1px 3px #1737372b; }
+.mode-tabs button[aria-selected=false]:hover { background: #d5e1d9; }
+.picker { display: inline-flex; align-items: stretch; border: 1px solid #b9cdc4; border-radius: 10px; background: #fff; overflow: hidden; }
+.picker select { appearance: none; -webkit-appearance: none; border: 0; padding: 8px 34px 8px 12px; min-width: 250px; font-size: 14px; font-weight: 700; color: var(--ink);
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2317685d' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center; }
+.picker select:focus-visible { outline: 3px solid #db9548; outline-offset: -3px; }
+.picker .step { border: 0; width: 34px; font-size: 20px; line-height: 1; color: var(--accent); background: #f0f5ef; }
+.picker .step:hover { background: #dcebe2; }
+.picker .step:first-child { border-right: 1px solid #d3e0d9; } .picker .step:last-child { border-left: 1px solid #d3e0d9; }
+
+.layout { grid-template-columns: minmax(0, 2.9fr) minmax(240px, .82fr); gap: 14px; }
+.observations { gap: 8px; }
+.card { padding: 12px 14px; border-radius: 13px; }
+.card h2 { font-size: 15px; }
+.card-head { margin-bottom: 6px; }
+.track-row { padding: 5px 0; gap: 6px; }
+.track-row strong, .shape-row strong { font-size: 14px; }
+.ledger table { margin-top: 6px; font-size: 12.5px; }
+.ledger tbody tr th, .ledger tbody tr td { padding: 2px 0; }
+.ledger .divider th { padding-top: 5px; }
+.energy-row { margin-top: 6px; grid-template-columns: 96px 1fr; gap: 10px; }
+#energy-diagram { width: 96px; height: 74px; }
+.energy-row strong { font-size: 16px; }
+.shape-list li { padding: 5px 0; }
+.equation-bar { padding: 16px 22px 8px; }
+.equation { font-size: clamp(26px, 2.6vw, 40px); }
+.stage-tools, .stage-foot { padding-left: 22px; padding-right: 22px; }
+.switches { flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; }
+.view { height: clamp(380px, min(44vw, calc(100vh - 230px)), 620px); }
+.workspace.big .view { height: clamp(420px, min(52vw, calc(100vh - 200px)), 740px); }
+.stage-foot { min-height: 38px; padding-bottom: 8px; }
+.transport { padding: 10px 18px 6px; }
+.caption { min-height: 0; padding: 2px 18px 8px; }
+.reaction-note { padding: 0 18px 12px; }
+
+/* 모드에 따라 보이기 */
+.molecule-only { display: none !important; }
+body.mode-molecule .molecule-only { display: revert !important; }
+body.mode-molecule .reaction-only { display: none !important; }
+body.mode-molecule .label-switch.molecule-only { display: inline-flex !important; }
+body.mode-molecule .reaction-note { display: none; }
+.phase[data-state=molecule]::before { background: #ffcf75; }
+.mol-formula-inline { color: #9de2ce; margin-left: .25em; font-size: .8em; }
+
+/* 분자 정보 카드 */
+.molecule-info { background: #f7fbf6; }
+.mol-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.mol-head strong { font: 700 20px "Segoe UI", sans-serif; letter-spacing: -.01em; }
+.mol-head span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.mol-desc { margin: 8px 0 6px; font-size: 13.5px; line-height: 1.7; color: #24484a; word-break: keep-all; }
+.mol-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.mol-table th { font-weight: 500; text-align: left; padding: 2px 0; }
+.mol-table td { text-align: right; font-weight: 650; padding: 2px 0; }
+.mol-table .divider th { border-top: 1px solid var(--line); padding-top: 6px; color: #47685f; font-size: 11px; font-weight: 700; }
+.mol-shape { margin-top: 6px; font-size: 12.5px; color: #285d4d; }
+.mol-shape:empty { display: none; }
+.mol-source { margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+.mol-source a { color: var(--accent); }
+@media (max-width: 850px) { .layout { grid-template-columns: minmax(0, 1fr) 240px; } .picker select { min-width: 190px; } }
+@media (max-width: 700px) { .layout { grid-template-columns: minmax(0, 1fr); } .menu-bar { width: 100%; } .picker { flex: 1; } .picker select { flex: 1; min-width: 0; } }
+
+/* ══════════ v8: 진한 하늘색 · 리퀴드 글래스 ══════════
+   배경: 깊은 하늘색 그러데이션 위에 흐릿하게 빛나는 빛 덩이(유리 너머로 비친다)
+   유리: 반투명 흰빛 + 강한 흐림(backdrop-filter) + 위쪽 가장자리 반사광 + 안쪽 테두리 하이라이트 */
+:root {
+  color-scheme: dark;
+  --ink: #f0f9ff; --muted: #bfe3f7; --accent: #38bdf8; --accent-2: #0ea5e9; --line: rgba(224, 242, 254, .22);
+  --paper: rgba(255, 255, 255, .1); --stage: rgba(6, 46, 76, .55);
+  --glass: linear-gradient(140deg, rgba(255, 255, 255, .24), rgba(255, 255, 255, .07) 45%, rgba(255, 255, 255, .12));
+  --glass-border: rgba(255, 255, 255, .34);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(255, 255, 255, .1), inset 0 0 22px rgba(186, 230, 253, .08), 0 18px 48px rgba(2, 24, 48, .45);
+}
+html { background: #06304f; }
+body { color: var(--ink); background:
+    radial-gradient(1100px 700px at 12% -8%, rgba(56, 189, 248, .55), transparent 62%),
+    radial-gradient(900px 650px at 92% 8%, rgba(14, 165, 233, .45), transparent 60%),
+    radial-gradient(800px 600px at 70% 105%, rgba(34, 211, 238, .32), transparent 62%),
+    radial-gradient(700px 500px at 5% 90%, rgba(99, 102, 241, .28), transparent 60%),
+    linear-gradient(160deg, #0b5f93 0%, #0a4a78 38%, #073a60 70%, #062c4b 100%);
+  background-attachment: fixed; min-height: 100vh; }
+/* 천천히 떠다니는 빛 덩이 */
+body::before { content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(125, 211, 252, .35), transparent) 18% 30% / 38vmax 38vmax no-repeat,
+              radial-gradient(closest-side, rgba(56, 189, 248, .3), transparent) 78% 62% / 44vmax 44vmax no-repeat,
+              radial-gradient(closest-side, rgba(165, 243, 252, .22), transparent) 50% 90% / 34vmax 34vmax no-repeat;
+  filter: blur(30px); animation: drift 26s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: translate(3%, -4%) rotate(6deg) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { body::before { animation: none; } }
+
+/* 유리 판 공통 */
+.workspace, .card, .mode-tabs, .picker, .notes {
+  position: relative; background: var(--glass); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); }
+.workspace::before, .card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 60% at 15% -10%, rgba(255, 255, 255, .32), transparent 55%),
+              linear-gradient(180deg, rgba(255, 255, 255, .14), transparent 22%); mix-blend-mode: screen; }
+.workspace { border-radius: 22px; overflow: hidden; }
+.card { border-radius: 18px; }
+.card > *, .workspace > * { position: relative; }
+
+/* 머리 */
+h1 { color: #f0f9ff; text-shadow: 0 2px 18px rgba(14, 165, 233, .55); }
+.mark::before, .mark::after { background: #e0f2fe; }
+.mark i { background: #7dd3fc; box-shadow: 0 0 10px rgba(125, 211, 252, .8); }
+.mark i:nth-child(2) { background: #fda4af; }
+.mode-tabs { border-radius: 14px; padding: 4px; }
+.mode-tabs button { color: #d6efff; border-radius: 10px; }
+.mode-tabs button[aria-selected=true] { color: #062c4b; background: linear-gradient(180deg, #e0f7ff, #7dd3fc); box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(56, 189, 248, .45); }
+.mode-tabs button[aria-selected=false]:hover { background: rgba(255, 255, 255, .14); }
+.picker { border-radius: 14px; overflow: hidden; }
+.picker select { color: #f0f9ff; background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23e0f2fe' stroke-width='2'/%3E%3C/svg%3E"); }
+.picker select option, .picker select optgroup, #atom option { background: #0b4a75; color: #f0f9ff; }
+.picker .step { color: #e0f2fe; background: rgba(255, 255, 255, .08); }
+.picker .step:hover { background: rgba(255, 255, 255, .2); }
+.picker .step:first-child, .picker .step:last-child { border-color: rgba(255, 255, 255, .2); }
+
+/* 3차원 무대: 더 짙은 유리 (분자가 또렷하게) */
+.instrument { background: linear-gradient(180deg, rgba(5, 44, 74, .72), rgba(4, 34, 58, .8)); background-image:
+    radial-gradient(ellipse at 50% 45%, rgba(56, 189, 248, .22), transparent 68%),
+    radial-gradient(rgba(186, 230, 253, .16) .8px, transparent 1px), linear-gradient(180deg, rgba(5, 44, 74, .72), rgba(4, 34, 58, .82));
+  background-size: auto, 18px 18px, auto; }
+.overline { color: #9fdcff; }
+.equation .coefficient, .mol-formula-inline { color: #7dd3fc; }
+.equation .arrow, .equation .operator { color: #bae6fd; }
+.phase { border-color: rgba(186, 230, 253, .45); background: rgba(255, 255, 255, .08); color: #e0f2fe; }
+.legend, .label-switch, .stage-foot { color: #d6efff; }
+.label-switch input, #progress { accent-color: #38bdf8; }
+.view-reset { border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .1); color: #f0f9ff; border-radius: 10px; }
+.view-reset:hover { background: rgba(255, 255, 255, .2); }
+.angle-label { background: rgba(4, 34, 58, .88); color: #fde68a; border: 1px solid rgba(253, 230, 138, .35); }
+.group-label { color: #d6efff; }
+
+/* 재생 막대 · 설명 */
+.play { background: linear-gradient(180deg, #7dd3fc, #0ea5e9); color: #04223a; border-radius: 12px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 6px 18px rgba(14, 165, 233, .5); }
+.play:hover { background: linear-gradient(180deg, #bae6fd, #38bdf8); }
+#percentage, .caption, .seek-ends button { color: #cdeafb; }
+.reaction-note { color: #e0f2fe; }
+.reaction-note::before { color: #7dd3fc; }
+
+/* 오른쪽 카드 */
+.card h2 { color: #f0f9ff; }
+.track-side, .shape-side, .ledger thead th, .shape-list div span, .track-row div span, .energy-row span, .mol-head span, .mol-source { color: #bfe3f7; }
+.track-row + .track-row, .shape-list li + li { border-top-color: var(--line); }
+#atom { background: rgba(255, 255, 255, .12); color: #f0f9ff; border: 1px solid rgba(255, 255, 255, .3); border-radius: 9px; }
+.ledger .divider th, .mol-table .divider th { color: #9fdcff; border-top-color: var(--line); }
+.ledger tr.changed td { color: #fdba74; }
+.energy, .shape, .molecule-info { background: var(--glass); }
+.energy { box-shadow: var(--glass-shadow), inset 0 0 0 999px rgba(251, 191, 36, .05); }
+#energy-diagram .lvl { stroke: #e0f2fe; }
+#energy-diagram .lt { fill: #bfe3f7; }
+#energy-diagram .link { stroke: rgba(186, 230, 253, .6); }
+#energy-diagram .exo { stroke: #fb923c; } #energy-diagram .exof { fill: #fb923c; }
+#energy-diagram .endo { stroke: #7dd3fc; } #energy-diagram .endof { fill: #7dd3fc; }
+.shape-buttons button { color: #e0f2fe; border-color: rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); border-radius: 9px; }
+.shape-buttons button:hover { background: rgba(255, 255, 255, .2); }
+.mol-desc { color: #e6f6ff; }
+.mol-shape { color: #a5f3fc; }
+.mol-source a, .sources a { color: #7dd3fc; }
+.atom-dot, .dot { border-color: rgba(255, 255, 255, .6); }
+
+/* 아래 설명 */
+.notes { border-radius: 16px; padding: 12px 18px; margin-top: 16px; color: #d6efff; }
+.notes summary { color: #f0f9ff; }
+button:focus-visible, select:focus-visible, summary:focus-visible, input:focus-visible, canvas:focus-visible { outline-color: #fde68a; }
+
+/* backdrop-filter 를 못 쓰는 브라우저: 유리를 조금 더 짙게 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .workspace, .card, .mode-tabs, .picker, .notes { background: rgba(10, 70, 110, .88); }
+}
