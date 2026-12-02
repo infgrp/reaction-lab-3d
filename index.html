@@ -114,16 +114,23 @@
     </details>
   </main>
 <script id="gallery-back">(function(){try{
-if(window.top!==window)return;
-var K="fromGallery",q=new URLSearchParams(location.search),r=document.referrer||"";
-if(q.has("from")||/science-3d-gallery/.test(r)){try{sessionStorage.setItem(K,"1")}catch(e){}}
-var on=false;try{on=sessionStorage.getItem(K)==="1"}catch(e){on=q.has("from")||/science-3d-gallery/.test(r)}
+var emb=window.top!==window,K="fromGallery",q=new URLSearchParams(location.search),r=document.referrer||"";
+if(!emb&&(q.has("from")||/science-3d-gallery/.test(r))){try{sessionStorage.setItem(K,"1")}catch(e){}}
+var on=emb;if(!emb){try{on=sessionStorage.getItem(K)==="1"}catch(e){on=q.has("from")||/science-3d-gallery/.test(r)}}
 if(!on)return;
-var s=location.pathname.split("/").filter(Boolean)[0]||location.hostname.split(".")[0];
-function add(){if(document.getElementById("galleryBackBtn"))return;var a=document.createElement("a");a.id="galleryBackBtn";
+var s=location.pathname.split("/").filter(Boolean)[0]||location.hostname.split(".")[0],a;
+function fs(){return document.fullscreenElement||document.webkitFullscreenElement||null}
+function place(){if(!a)return;var f=fs(),host=(f&&f.appendChild&&!/^(CANVAS|VIDEO|IMG)$/.test(f.tagName))?f:document.body;
+if(a.parentNode!==host)host.appendChild(a);a.style.display=(emb&&!f)?"none":"";}
+function add(){if(document.getElementById("galleryBackBtn"))return;a=document.createElement("a");a.id="galleryBackBtn";
 a.href="https://infgrp.github.io/science-3d-gallery/#"+s;a.textContent="← 복도로 나가기";
 a.style.cssText="position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483647;padding:9px 18px;border-radius:999px;font:700 14px 'Noto Sans KR',system-ui,sans-serif;color:#0a0d1c;background:#ffb35c;text-decoration:none;box-shadow:0 6px 22px rgba(0,0,0,.5);opacity:.92";
-document.body.appendChild(a);}
+a.addEventListener("click",function(e){var f=fs();
+if(emb){e.preventDefault();try{if(f)(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}
+try{parent.postMessage({type:"gallery-close-lab"},"*")}catch(x){}}
+else if(f){try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}}});
+place();}
+document.addEventListener("fullscreenchange",place);document.addEventListener("webkitfullscreenchange",place);
 if(document.body)add();else document.addEventListener("DOMContentLoaded",add);
 }catch(e){}})();</script>
 </body>
