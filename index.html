@@ -113,5 +113,18 @@
       <p class="sources" id="sources">기체 분자 구조와 생성 엔탈피 · NIST CCCBDB</p>
     </details>
   </main>
+<script id="gallery-back">(function(){try{
+if(window.top!==window)return;
+var K="fromGallery",q=new URLSearchParams(location.search),r=document.referrer||"";
+if(q.has("from")||/science-3d-gallery/.test(r)){try{sessionStorage.setItem(K,"1")}catch(e){}}
+var on=false;try{on=sessionStorage.getItem(K)==="1"}catch(e){on=q.has("from")||/science-3d-gallery/.test(r)}
+if(!on)return;
+var s=location.pathname.split("/").filter(Boolean)[0]||location.hostname.split(".")[0];
+function add(){if(document.getElementById("galleryBackBtn"))return;var a=document.createElement("a");a.id="galleryBackBtn";
+a.href="https://infgrp.github.io/science-3d-gallery/#"+s;a.textContent="← 복도로 나가기";
+a.style.cssText="position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483647;padding:9px 18px;border-radius:999px;font:700 14px 'Noto Sans KR',system-ui,sans-serif;color:#0a0d1c;background:#ffb35c;text-decoration:none;box-shadow:0 6px 22px rgba(0,0,0,.5);opacity:.92";
+document.body.appendChild(a);}
+if(document.body)add();else document.addEventListener("DOMContentLoaded",add);
+}catch(e){}})();</script>
 </body>
 </html>
